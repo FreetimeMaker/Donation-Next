@@ -217,7 +217,11 @@ export default function DonatePage() {
         </section>
       </main>
       <footer className="site-footer">
-        <span>© {new Date().getFullYear()} Freetime Maker</span>
+        <span>
+          {" "}
+          © {new Date().getFullYear()} · Freetime Maker. Licensed under the
+          GPL-v3.0
+        </span>
         <span>Made with care. Supported by you.</span>
         <a
           href="https://github.com/FreetimeMaker/Donation-Next"

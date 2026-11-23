@@ -13,7 +13,7 @@ import type {
 } from "@solana/wallet-standard-features";
 import bs58 from "bs58";
 
-const mainnet = "solana:mainnet";
+const mainnet = "solana:mainnet" as const;
 type Wallet = ReturnType<ReturnType<typeof getWallets>["get"]>[number];
 type Account = Wallet["accounts"][number];
 type Features = StandardConnectFeature &
@@ -193,7 +193,7 @@ export default function SolanaDonation({ recipient }: { recipient: string }) {
       const features = connected.wallet.features as Features;
       const input = {
         account,
-        chain: mainnet,
+        chain: mainnet satisfies `${string}:${string}`,
         transaction: transaction.serialize({ requireAllSignatures: false }),
       };
       const signAndSend = features["solana:signAndSendTransaction"];

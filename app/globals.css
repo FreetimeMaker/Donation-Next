@@ -2,11 +2,19 @@
 
 :root {
     color-scheme: light;
-    --background: #f8faf8;
-    --ink: #182a25;
-    --muted: #61716a;
-    --accent: #287359;
-    --border: #dde6df;
+    --background: #faf8ff;
+    --ink: #211b2d;
+    --muted: #554d62;
+    --accent: #5337a0;
+    --on-accent: #fff;
+    --border: #dcd3e7;
+    --surface-low: #f1ebfa;
+    --surface: #fffbff;
+    --primary-container: #e9ddff;
+    --secondary-container: #e0dcff;
+    --tertiary-container: #ffdbec;
+    --shape-large: 32px;
+    --shape-pill: 999px;
 }
 
 * {
@@ -20,7 +28,7 @@ body {
     margin: 0;
     background: var(--background);
     color: var(--ink);
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
 a {
@@ -84,7 +92,10 @@ a:focus-visible {
 .hero {
     position: relative;
     isolation: isolate;
-    padding: 94px 0 90px;
+    margin: 20px 0 56px;
+    padding: clamp(32px, 7vw, 84px);
+    border-radius: 48px 48px 48px 16px;
+    background: var(--primary-container);
 }
 .eyebrow {
     display: inline-flex;
@@ -104,13 +115,14 @@ a:focus-visible {
     height: 7px;
     border-radius: 50%;
     background: var(--accent);
-    box-shadow: 0 0 0 4px #e4eee7;
+    box-shadow: 0 0 0 4px var(--secondary-container);
 }
 h1 {
-    font-size: clamp(38px, 5.5vw, 65px);
-    font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: -3px;
+    font-size: clamp(36px, 6vw, 76px);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.055em;
+    text-wrap: balance;
     margin: 25px 0 22px;
 }
 h1 span {
@@ -128,17 +140,17 @@ h1 span {
     align-items: center;
     gap: 28px;
     padding: 16px 22px;
-    border-radius: 9px;
-    background: var(--ink);
-    color: white;
-    font-size: 13px;
+    border-radius: var(--shape-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 14px;
     font-weight: 600;
     transition:
         background 0.2s,
         transform 0.2s;
 }
 .primary-button:hover {
-    background: var(--accent);
+    background: #442881;
     transform: translateY(-2px);
 }
 .hero-note {
@@ -156,8 +168,9 @@ h1 span {
     height: 280px;
     display: grid;
     place-items: center;
-    background: radial-gradient(circle, #e0eee2, #edf4ec 60%, transparent 72%);
-    color: #79a38a;
+    border-radius: 38% 62% 58% 42% / 57% 38% 62% 43%;
+    background: var(--tertiary-container);
+    color: #864166;
     font-size: 150px;
     transform: rotate(-12deg);
 }
@@ -172,8 +185,8 @@ h1 span {
     margin-bottom: 24px;
 }
 h2 {
-    font-size: 28px;
-    line-height: 1.25;
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1.12;
     letter-spacing: -1px;
     font-weight: 700;
     margin: 10px 0 0;
@@ -195,22 +208,22 @@ h2 {
     align-items: start;
     padding: 28px;
     border: 1px solid var(--border);
-    border-radius: 16px;
-    background: white;
+    border-radius: var(--shape-large);
+    background: var(--secondary-container);
     transition:
         transform 0.2s,
         box-shadow 0.2s,
         border-color 0.2s;
 }
 .platform-card:first-child {
-    background: #edf4ed;
-    border-color: #d7e4d8;
+    background: var(--tertiary-container);
+    border-color: transparent;
 }
 .platform-card:hover,
 .crypto-card:hover {
     transform: translateY(-3px);
-    border-color: #90b59c;
-    box-shadow: 0 10px 24px #173b2410;
+    border-color: var(--accent);
+    box-shadow: 0 8px 20px #28164314;
 }
 .card-top {
     display: flex;
@@ -279,9 +292,9 @@ h3 {
     align-items: center;
     gap: 12px;
     padding: 20px 16px;
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 12px;
+    background: var(--surface-low);
+    border: 1px solid transparent;
+    border-radius: 24px;
     transition:
         transform 0.2s,
         box-shadow 0.2s,
@@ -305,7 +318,7 @@ h3 {
     margin-left: auto;
     width: 16px;
     flex-shrink: 0;
-    color: #8b9b92;
+    color: var(--accent);
 }
 .payment-note {
     max-width: 690px;
@@ -321,9 +334,9 @@ h3 {
 .wallet-card {
     min-width: 0;
     padding: 24px;
-    background: white;
+    background: var(--surface-low);
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: var(--shape-large);
 }
 .wallet-heading {
     display: flex;
@@ -341,8 +354,8 @@ h3 {
 }
 .wallet-network {
     padding: 6px 10px;
-    border-radius: 6px;
-    background: #edf4ed;
+    border-radius: var(--shape-pill);
+    background: var(--primary-container);
     color: var(--accent);
     font-size: 11px;
     font-weight: 600;
@@ -364,23 +377,31 @@ h3 {
     min-width: 0;
     padding: 14px;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--background);
+    border-radius: 16px;
+    background: var(--surface);
     color: var(--ink);
     font: 13px/1.6 monospace;
 }
 .copy-button {
     padding: 14px 20px;
     border: 0;
-    border-radius: 8px;
-    background: var(--ink);
-    color: white;
-    font-size: 12px;
+    min-height: 48px;
+    border-radius: var(--shape-pill);
+    background: var(--primary-container);
+    color: var(--accent);
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
 }
-.copy-button:hover {
+.copy-button:enabled:hover,
+a.copy-button:hover,
+.extension-donation button[type="submit"] {
     background: var(--accent);
+    color: var(--on-accent);
+}
+.primary-button:active,
+.copy-button:active:not(:disabled) {
+    border-radius: 16px;
 }
 .copy-button:disabled {
     cursor: wait;
@@ -426,7 +447,8 @@ h3 {
     text-align: center;
     padding: 60px 20px;
     margin: 58px 0;
-    border-block: 1px solid var(--border);
+    border-radius: 16px 48px 48px 48px;
+    background: var(--tertiary-container);
 }
 .heart {
     font-size: 36px;
@@ -493,7 +515,8 @@ h3 {
         gap: 4px;
     }
     .hero {
-        padding: 62px 0;
+        padding: 40px clamp(18px, 5vw, 32px);
+        border-radius: 32px 32px 32px 12px;
     }
     h1 {
         letter-spacing: -1.8px;
@@ -546,6 +569,11 @@ h3 {
     }
     .site-footer > span:nth-child(2) {
         display: none;
+    }
+}
+@media (max-width: 380px) {
+    .crypto-grid {
+        grid-template-columns: 1fr;
     }
 }
 @media (prefers-reduced-motion: reduce) {

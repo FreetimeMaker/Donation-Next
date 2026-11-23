@@ -1,70 +1,108 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { PublicKey, Transaction } from "@solana/web3.js";
+import { getWallets } from "@wallet-standard/app";
+import type {
+  StandardConnectFeature,
+  StandardDisconnectFeature,
+  StandardEventsFeature,
+} from "@wallet-standard/features";
+import type {
+  SolanaSignAndSendTransactionFeature,
+  SolanaSignTransactionFeature,
+} from "@solana/wallet-standard-features";
+import bs58 from "bs58";
 
-type Provider = {
-  publicKey: PublicKey | null;
-  connect(): Promise<unknown>;
-  disconnect(): Promise<void>;
-  signTransaction(transaction: Transaction): Promise<Transaction>;
-  on(event: string, listener: () => void): void;
-  removeListener(event: string, listener: () => void): void;
-};
-type WalletName = "Phantom" | "Solflare";
+const mainnet = "solana:mainnet";
+type Wallet = ReturnType<ReturnType<typeof getWallets>["get"]>[number];
+type Account = Wallet["accounts"][number];
+type Features = StandardConnectFeature &
+  Partial<
+    StandardDisconnectFeature &
+      StandardEventsFeature &
+      SolanaSignTransactionFeature &
+      SolanaSignAndSendTransactionFeature
+  >;
 
-function getProvider(name: WalletName): Provider | undefined {
-  const browser = window as typeof window & {
-    phantom?: { solana?: Provider };
-    solflare?: Provider;
-  };
-  return name === "Phantom" ? browser.phantom?.solana : browser.solflare;
+function supportsDonation(wallet: Wallet) {
+  return (
+    wallet.chains.includes(mainnet) &&
+    "standard:connect" in wallet.features &&
+    ("solana:signTransaction" in wallet.features ||
+      "solana:signAndSendTransaction" in wallet.features)
+  );
+}
+
+function supportsAccount(account: Account) {
+  return (
+    account.chains.includes(mainnet) &&
+    account.features.some(
+      (feature) =>
+        feature === "solana:signTransaction" ||
+        feature === "solana:signAndSendTransaction",
+    )
+  );
 }
 
 export default function SolanaDonation({ recipient }: { recipient: string }) {
   const [connected, setConnected] = useState<{
-    name: WalletName;
-    provider: Provider;
-    address: string;
+    wallet: Wallet;
+    account: Account;
   } | null>(null);
-  const [amount, setAmount] = useState("0.01");
+  const [wallets, setWallets] = useState<readonly Wallet[]>([]);
+  const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [signature, setSignature] = useState("");
   const locked = useRef(false);
 
   useEffect(() => {
-    if (!connected) return;
-    const reset = () => {
-      setConnected(null);
-      setMessage(
-        "Wallet connection changed. Please connect again before donating.",
-      );
-    };
-    connected.provider.on("disconnect", reset);
-    connected.provider.on("accountChanged", reset);
+    const registry = getWallets();
+    const refresh = () => setWallets(registry.get().filter(supportsDonation));
+    const offRegister = registry.on("register", refresh);
+    const offUnregister = registry.on("unregister", refresh);
+    refresh();
     return () => {
-      connected.provider.removeListener("disconnect", reset);
-      connected.provider.removeListener("accountChanged", reset);
+      offRegister();
+      offUnregister();
     };
+  }, []);
+
+  useEffect(() => {
+    if (!connected) return;
+    const features = connected.wallet.features as Features;
+    return features["standard:events"]?.on("change", ({ accounts, chains }) => {
+      if (
+        (accounts &&
+          !accounts.some(
+            (account) =>
+              account.address === connected.account.address &&
+              supportsAccount(account),
+          )) ||
+        (chains && !chains.includes(mainnet))
+      ) {
+        setConnected(null);
+        setMessage("Wallet connection changed. Connect again before donating.");
+      }
+    });
   }, [connected]);
 
-  async function connect(name: WalletName) {
+  async function connect(wallet: Wallet) {
     if (locked.current) return;
-    const provider = getProvider(name);
-    if (!provider) {
-      setMessage(
-        `${name} was not found. Install its official browser extension, reload this page, or use the address above.`,
-      );
-      return;
-    }
+    const features = wallet.features as Features;
     locked.current = true;
     setBusy(true);
-    setMessage(`Approve the connection in ${name}.`);
+    setMessage(`Approve the connection in ${wallet.name}.`);
     try {
-      await provider.connect();
-      if (!provider.publicKey) throw new Error("No account returned");
-      setConnected({ name, provider, address: provider.publicKey.toBase58() });
+      const { accounts } = await features["standard:connect"].connect();
+      const account = accounts.find(supportsAccount);
+      if (!account) {
+        setMessage(
+          "This wallet did not return a Solana mainnet account that can sign transactions.",
+        );
+        return;
+      }
+      setConnected({ wallet, account });
       setMessage(
         "Wallet connected. Review the recipient and amount before donating.",
       );
@@ -83,7 +121,9 @@ export default function SolanaDonation({ recipient }: { recipient: string }) {
     locked.current = true;
     setBusy(true);
     try {
-      await connected.provider.disconnect();
+      await (connected.wallet.features as Features)[
+        "standard:disconnect"
+      ]?.disconnect();
       setConnected(null);
       setMessage("Wallet disconnected.");
     } catch {
@@ -127,14 +167,19 @@ export default function SolanaDonation({ recipient }: { recipient: string }) {
       // Refuse a misconfigured devnet/testnet endpoint rather than mislabel a donation.
       if (
         (await connection.getGenesisHash()) !==
-        "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"
+        "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d"
       ) {
         throw new Error("RPC is not Solana mainnet");
       }
-      const sender = connected.provider.publicKey;
-      if (!sender || sender.toBase58() !== connected.address)
-        throw new Error("Account changed");
       const latest = await connection.getLatestBlockhash();
+      const account = connected.wallet.accounts.find(
+        (account) =>
+          account.address === connected.account.address &&
+          supportsAccount(account),
+      );
+      if (!account || !supportsDonation(connected.wallet))
+        throw new Error("Account changed");
+      const sender = new PublicKey(account.address);
       const transaction = new Transaction({ feePayer: sender, ...latest }).add(
         SystemProgram.transfer({
           fromPubkey: sender,
@@ -145,11 +190,29 @@ export default function SolanaDonation({ recipient }: { recipient: string }) {
       setMessage(
         "Review and approve the SOL transfer in your wallet. Network fees apply.",
       );
-      const signed = await connected.provider.signTransaction(transaction);
-      const txSignature = await connection.sendRawTransaction(
-        signed.serialize(),
-        { maxRetries: 3 },
-      );
+      const features = connected.wallet.features as Features;
+      const input = {
+        account,
+        chain: mainnet,
+        transaction: transaction.serialize({ requireAllSignatures: false }),
+      };
+      const signAndSend = features["solana:signAndSendTransaction"];
+      const sign = features["solana:signTransaction"];
+      let txSignature: string;
+      if (
+        signAndSend &&
+        account.features.includes("solana:signAndSendTransaction")
+      ) {
+        const [{ signature }] = await signAndSend.signAndSendTransaction(input);
+        txSignature = bs58.encode(signature);
+      } else if (sign && account.features.includes("solana:signTransaction")) {
+        const [{ signedTransaction }] = await sign.signTransaction(input);
+        txSignature = await connection.sendRawTransaction(signedTransaction, {
+          maxRetries: 3,
+        });
+      } else {
+        throw new Error("Wallet cannot sign transactions");
+      }
       submitted = true;
       setSignature(txSignature);
       setMessage("Transaction submitted. Waiting for network confirmation…");
@@ -180,13 +243,13 @@ export default function SolanaDonation({ recipient }: { recipient: string }) {
     <div className="extension-donation">
       <h4>Donate with a browser wallet</h4>
       <p className="payment-note">
-        Connect Phantom or Solflare, then approve a SOL transfer on Solana
-        mainnet. Connecting alone does not send funds.
+        Connect a compatible installed wallet, then approve a SOL transfer on
+        Solana mainnet. Connecting alone does not send funds.
       </p>
       {connected ? (
         <>
           <p className="wallet-status wallet-account">
-            Connected to {connected.name}: {connected.address}
+            Connected to {connected.wallet.name}: {connected.account.address}
           </p>
           <form onSubmit={donate}>
             <label className="wallet-label" htmlFor="sol-donation-amount">
@@ -219,25 +282,25 @@ export default function SolanaDonation({ recipient }: { recipient: string }) {
             </div>
           </form>
         </>
-      ) : (
+      ) : wallets.length ? (
         <div className="wallet-address-row">
-          <button
-            className="copy-button"
-            type="button"
-            disabled={busy}
-            onClick={() => connect("Phantom")}
-          >
-            Connect Phantom
-          </button>
-          <button
-            className="copy-button"
-            type="button"
-            disabled={busy}
-            onClick={() => connect("Solflare")}
-          >
-            Connect Solflare
-          </button>
+          {wallets.map((wallet, index) => (
+            <button
+              key={`${wallet.name}-${index}`}
+              className="copy-button"
+              type="button"
+              disabled={busy}
+              onClick={() => connect(wallet)}
+            >
+              Connect {wallet.name}
+            </button>
+          ))}
         </div>
+      ) : (
+        <p className="wallet-status">
+          No compatible Solana browser wallet detected. You can still copy the
+          address above.
+        </p>
       )}
       <p className="wallet-status" role="status" aria-live="polite">
         {message}

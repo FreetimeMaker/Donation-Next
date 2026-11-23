@@ -11,7 +11,7 @@ A clean, responsive donation page for **Freetime Maker**, built with Next.js, Re
 - Bitcoin, Ethereum, Tether, USD Coin, Shiba Inu, Tron, Litecoin, and Dogecoin payment pages through NC Wallet.
 - Direct Solana (SOL) donations with a public receiving address, copy-to-clipboard button, and network warning.
 - A `solana:` payment deep link to open the receiving address in a compatible wallet. Donors choose the amount and confirm the transfer themselves; wallet support depends on the installed app and browser.
-- Desktop Phantom and Solflare extension connections with SOL amount entry, wallet-approved transfers, and transaction explorer links.
+- Automatic discovery of installed Wallet Standard wallets that support Solana mainnet transfers, with SOL amount entry, wallet approval, and transaction explorer links.
 - Keyboard focus indicators, a skip-to-content link, semantic sections, and reduced-motion support.
 - Page metadata, Open Graph information, and local brand and currency images.
 - Static HTML export: no application server, database, or payment credentials required.
@@ -52,7 +52,7 @@ Always verify payment destinations before publishing. Donors should confirm the 
 
 ## Browser wallet donations
 
-Install the official Phantom or Solflare browser extension, unlock it, and use the matching **Connect** button on HTTPS or localhost. Enter an amount in SOL, review the recipient and amount, and approve the transaction in the extension. A connection alone does not authorize a payment. Keep enough SOL for network fees in addition to the donation. The explorer link appears after submission; if confirmation is unavailable, check it before retrying to avoid duplicate donations.
+On HTTPS or localhost, unlock an installed Solana Wallet Standard wallet and use its **Connect** button. Only wallets that advertise mainnet and transaction signing or signing-and-sending appear. Wallets that do not register through the standard can still use the public receiving address manually. Enter an amount in SOL, review the recipient and amount, and approve the transaction in the extension. A connection alone does not authorize a payment. Keep enough SOL for network fees in addition to the donation. The explorer link appears after submission; if confirmation is unavailable, check it before retrying to avoid duplicate donations.
 
 The integration uses `@solana/web3.js` and the extensions’ injected providers. It supports native SOL transfers on **Solana mainnet** only, not SPL tokens. Account changes and disconnections require reconnecting.
 

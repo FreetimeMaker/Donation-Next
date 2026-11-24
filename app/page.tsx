@@ -83,7 +83,7 @@ export default function DonatePage() {
           aria-label="Freetime Maker home"
         >
           <Image
-            src={`${basePath}/logo.png`}
+            src={`${basePath}/logo.svg`}
             alt=""
             width={40}
             height={40}
@@ -149,7 +149,7 @@ export default function DonatePage() {
                 <div className="card-top">
                   <span className="platform-icon">
                     <Image
-                      src={`${basePath}/${platform.image}.png`}
+                      src={`${basePath}/${platform.image}.svg`}
                       alt=""
                       width={32}
                       height={32}
@@ -186,7 +186,7 @@ export default function DonatePage() {
                 aria-label={`Donate ${currency.name} (opens in a new tab)`}
               >
                 <Image
-                  src={`${basePath}/${currency.image}.png`}
+                  src={`${basePath}/${currency.image}.svg`}
                   alt=""
                   width={42}
                   height={42}

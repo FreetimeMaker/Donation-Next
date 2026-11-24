@@ -90,7 +90,7 @@ app/
   page.tsx         Donation page, payment links, and page metadata
 public/
   Icons/           Favicons and web manifest
-  *.png            Currency and payment-provider images
+  *.svg            Site logo, currency and payment-provider graphics
 next.config.ts     Static export and optional base path
 ```
 
